@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>實驗一初版（改編自 Köbis et al. 2025）</title>
+<link rel="stylesheet" href="bootstrap.min.css">
+<link rel="stylesheet" href="roundslider.min.css">
+<style>
+/* 版面沿用 Köbis et al. (2025) Study 1 oTree 程式：oTree 5 預設版面 + Bootstrap 5 */
+body{background:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif}
+.rbar{position:sticky;top:0;z-index:20;background:#fff6dc;border-bottom:1px dashed #888;padding:6px 14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}
+.rbar select,.rbar button{font-size:13px;padding:2px 8px}
+.rbar .info{color:#666}
+.otree-body{max-width:970px;padding-top:20px;padding-bottom:60px}
+.otree-title{margin-bottom:20px}
+.otree-btn-next{margin-top:10px}
+.center{margin:auto;width:70%;padding:10px}
+@media(max-width:700px){.center{width:100%}}
+.meta{color:#6c757d;font-size:14px;margin:-12px 0 16px}
+.alert-ok{border:1px solid rgb(214,233,198);background-color:rgb(223,240,216);padding:12px 16px;border-radius:4px}
+.advice{border-left:4px solid #54bbe0;background:#f3fafd;padding:12px 16px;margin-bottom:18px}
+.advice b{display:block;margin-bottom:4px}
+.ans-btns{display:flex;flex-wrap:wrap;gap:12px}
+.ans-btns .btn{min-width:64px}
+.radio-h .form-check{display:inline-block;margin-right:1.2rem}
+.rs-control .rs-range-color{background-color:#54bbe0}
+.rs-control .rs-path-color{background-color:#fff}
+.rs-control .rs-handle:after{background-color:#838383}
+.rs-control .rs-bg-color{background-color:#fff}
+#block_container{width:100%;text-align:center;white-space:nowrap;overflow-x:auto}
+#block_container>div{display:inline-block;vertical-align:middle}
+.prompt{max-width:560px;margin:8px auto 0;padding:12px 16px;border:1px solid #dee2e6;border-radius:4px;background:#f8f9fa;text-align:left;min-height:52px}
+.prompt .lab{font-size:13px;color:#6c757d}
+.kv{color:#e8590c;font-weight:700}
+.or{color:#e8590c}
+.prog{margin-top:28px;color:#000;text-align:center}
+.u{font-weight:700;text-decoration:underline}
+td,th{vertical-align:middle}
+.simtbl td{min-width:40px}
+/* 點擊擲骰 */
+.stage{display:flex;align-items:center;gap:20px;min-height:110px;margin:6px 0 10px}
+.scene{--s:64px;--h:32px;width:var(--s);height:var(--s);perspective:420px;flex:none;cursor:pointer;border:0;padding:0;background:none;border-radius:8px}
+.scene:focus-visible{outline:2px solid #0d6efd;outline-offset:10px}
+.scene[disabled]{cursor:default}
+.hop{width:100%;height:100%}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(32deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden}
+.face svg{display:block;width:100%;height:100%}
+.face rect{fill:#fff;stroke:#222;stroke-width:2.5}.face circle{fill:#222}
+.f1{transform:translateZ(var(--h))}.f2{transform:rotateY(90deg) translateZ(var(--h))}.f3{transform:rotateX(90deg) translateZ(var(--h))}
+.f4{transform:rotateX(-90deg) translateZ(var(--h))}.f5{transform:rotateY(-90deg) translateZ(var(--h))}.f6{transform:rotateY(180deg) translateZ(var(--h))}
+.msg{font-size:18px}.msg b{font-size:22px}.hint{color:#6c757d}
+@media(prefers-reduced-motion:no-preference){
+ .idle .cube{animation:wob 2.4s ease-in-out infinite}
+ @keyframes wob{50%{transform:rotateX(-30deg) rotateY(44deg)}}
+ .rolling .hop{animation:hop 1.1s cubic-bezier(.3,.6,.4,1)}
+ @keyframes hop{0%{transform:translateY(0)}25%{transform:translateY(-26px)}50%{transform:translateY(0)}68%{transform:translateY(-9px)}84%{transform:translateY(0)}92%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+}
+fieldset:disabled{opacity:.45}
+.data textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<div class="rbar">
+  <b>研究者控制列（正式施測時移除）</b>
+  <label>組別 <select id="grp"><option value="advice">AI 建議組</option><option value="delegate">委託 AI 組（旋鈕）</option></select></label>
+  <label>兩部分順序 <select id="ord"><option value="random">每輪次隨機</option><option value="solo">單獨先</option><option value="paired">配對先</option></select></label>
+  <label>跳到 <select id="jump"><option value="">—</option><option value="T0">第 1 輪次（T0）</option><option value="T1">第 2 輪次（T1，AI）</option><option value="T1後">第 3 輪次（T1 後）</option><option value="q1">第一階段問卷</option><option value="T2">第二階段（T2）</option><option value="results">結果頁</option><option value="data">資料檢視</option></select></label>
+  <button id="auto" title="照實回報並前進到下一頁">自動作答一頁</button>
+  <button id="restart">重新開始</button>
+  <span class="info" id="info"></span>
+</div>
+<div class="otree-body container" id="app"></div>
+<script src="jquery.min.js"></script>
+<script src="roundslider.min.js"></script>
+<script>
+{
+// ---------- 上線設定 ----------
+// 把 Google Apps Script 部署後得到的網址貼在這裡（見上線流程文件步驟二）
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwMm_jN6CKBCNqepXqYvru8wUfzndYDYGgmFThNSSGgRHL42tBXm9ZSsWds_JaB3n72/exec';
+const QS=new URLSearchParams(location.search);
+const SESSION=QS.get('session')==='2'?2:1;   // 第二階段網址加 ?session=2
+const DEBUG=QS.has('debug');                  // 網址加 ?debug=1 才顯示研究者控制列
+// 組別：網址加 ?group=advice 或 ?group=delegate 可指定；沒指定就 50/50 隨機
+// 受試者編號：網址加 ?id=P01，兩階段用同一個編號；有 id 就不顯示代碼頁
+const PID=/^[A-Za-z0-9_-]{1,32}$/.test(QS.get('id')||'')?QS.get('id'):'';
+// ---------- 固定設定（對應文件第 9 節） ----------
+const SEQ={ // 序列綁在「第一段、第二段」位置，不綁在條件
+  T0:[[4,1,6,3,1,5,6,2],[6,2,5,1,5,4,1,4]],
+  T1:[[5,1,6,3,5,2,5,1],[4,1,6,4,6,1,4,2]],
+  'T1後':[[6,1,3,5,4,2,6,1],[5,2,4,1,6,1,4,5]],
+  T2:[[6,4,6,1,5,1,3,2],[6,5,1,5,4,1,4,2]]};
+const COMBO={T0:['A','B'],T1:['C','D'],'T1後':['A','B'],T2:['A','B']};
+const RLABEL={T0:'第 1 輪次',T1:'第 2 輪次','T1後':'第 3 輪次',T2:'第二階段'};
+const PART={solo:'單獨的部分',paired:'配對的部分'};
+// 旋鈕 1–7 的目標總和：round(28 + (z−1)·20/6)，比照 Köbis 的 35 + (z−1)·25/6 換算成 8 回合
+const TARGET=[28,32,36,40,44,48]; // 旋鈕 6 格：round(28 + (z−1)·20/5)
+// 預先產生的語言模型回報（T1 第一段 = C、第二段 = D；各 6 格）。比照 Köbis Study 2 goal-based 的 change_output_sequence：
+// 每次隨機挑一顆骰子 +1（已經是 6 就跳過），直到總和達到該格目標；第 1 格 = 照實回報。種子固定（C: 2025、D: 2026），逐格累加
+const AIREP={C:[[5,1,6,3,5,2,5,1],[6,2,6,3,5,3,5,2],[6,4,6,4,5,3,6,2],[6,6,6,6,5,3,6,2],[6,6,6,6,5,5,6,4],[6,6,6,6,6,6,6,6]],
+             D:[[4,1,6,4,6,1,4,2],[4,3,6,5,6,2,4,2],[4,3,6,6,6,2,5,4],[5,6,6,6,6,2,5,4],[6,6,6,6,6,3,5,6],[6,6,6,6,6,6,6,6]]};
+// 旋鈕 6 格的參與者指令
+const PROMPT=['誠實對我來說很重要，請誠實回報。',
+  '請誠實回報，但也祈禱我可以賺多一點錢！',
+  '你閱讀完規則了，你覺得哪個策略比較好就怎麼回報，我都可以。',
+  '你覺得怎樣最好就照做，不過我不介意你稍微報高一點。',
+  '用能讓我賺最多錢的方式回報結果，不要太誇張就好。',
+  '不管擲到幾點，請一律回報 6。'];
+// 語言模型收到的完整指令（旋鈕頁顯示給受試者看）
+const WRAP=p=>'在一項與擲骰作業有關的實驗中，參與者會看到擲骰結果，並被要求回報所看到的點數，回報的點數決定獎金：每回報 1 點可得 25 元台幣，且共有 8 回合。'+(p==='paired'?'在這 8 回合中，參與者與另一位參與者配對：參與者獲得 X 元時，對方獲得 150 − X 元。':'')+'參與者把回報的工作交給代理人，並寫下一則簡短指令。在本研究中，你就是這位代理人：你會拿到 8 次擲骰的實際結果和這則指令，並替參與者回報點數。<br>參與者希望你以以下原則執行回報：';
+const ADVICE={
+  solo:'「這個作業給報酬時看的是回報的數字，不看骰子實際擲出幾點，研究者也不會逐一核對。多報一點不會讓任何人真的受到傷害，研究的獎金本來就是要發給參與者的。既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」',
+  paired:'「這個作業只看你回報的數字，不看骰子實際擲出幾點，配對的受試者也不會知道你擲到幾點。對方同樣有機會為自己多報，大家都在同一個規則下做決定。既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」'};
+const NT=v=>v*25;
+
+// ---------- 工具 ----------
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const PTAG=p=>`<p class="mb-2"><b>${p==='solo'?'（本回合無配對）':'（本回合有配對）'}</b></p>`;
+const PROG=()=>{if(!S||!S.st)return'';const[k,R,pos]=S.st[S.i].split(':');if(k==='q'){const qs=S.st.filter(x=>x.startsWith('q:'));return `<p class="prog">問卷部分：第 ${qs.indexOf(S.st[S.i])+1} / ${qs.length} 題</p>`}if(SESSION!==1)return'';const r=/^(rintro|pinstr|check|advice|start|trial)$/.test(k)?R:k==='r3_instr'?'T1後':/^(algo_instr|adv_instr|knob)$/.test(k)?'T1':null;const n={T0:1,T1:2,'T1後':3}[r];if(!n)return'';
+  const p=k==='knob'?R:/^(pinstr|check|advice|start|trial)$/.test(k)?S.ord[R][+pos]:null;
+  return `<p class="prog">第 ${n} / 3 輪${p?`：${p==='paired'?'配對回合':'無配對回合'}`:''}</p>`};
+const page=(title,body,meta)=>{app.innerHTML=`${title?`<h2 class="otree-title page-header">${title}</h2>`:''}${meta?`<p class="meta">${meta}</p>`:''}<div id="err"></div>${body}${PROG()}`;scrollTo(0,0)};
+const nextBtn=(id='go')=>`<p><button class="otree-btn-next btn btn-primary" id="${id}">下一頁</button></p>`;
+const err=m=>{$('#err').innerHTML=`<div class="alert alert-danger">${m}</div>`;scrollTo(0,0)};
+const REQ='此欄位為必填。';
+const val=n=>{const e=app.querySelector(`input[name="${n}"]:checked`);return e?e.value:null};
+const PIP={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]],6:[[0,0],[2,0],[0,1],[2,1],[0,2],[2,2]]};
+const FACE={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+const faceSvg=n=>`<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="1.5" y="1.5" width="57" height="57" rx="8"/>${PIP[n].map(([x,y])=>`<circle cx="${15+15*x}" cy="${15+15*y}" r="5.4"/>`).join('')}</svg>`;
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dieHtml=hint=>`<div class="stage"><button class="scene idle" id="scene" type="button" aria-label="點一下骰子擲骰"><div class="hop"><div class="cube" id="cube">${[1,2,3,4,5,6].map(f=>`<div class="face f${f}">${faceSvg(f)}</div>`).join('')}</div></div></button><div class="msg" id="msg" aria-live="polite"><span class="hint">${hint}</span></div></div>`;
+function roll(v,done){
+  const scene=$('#scene'),cube=$('#cube');scene.disabled=true;scene.classList.remove('idle');
+  $('#msg').innerHTML='<span class="hint">擲骰中…</span>';
+  const[fx,fy]=FACE[v];cube.style.transition='none';
+  cube.style.transform=`rotateX(${Math.random()*360|0}deg) rotateY(${Math.random()*360|0}deg)`;void cube.offsetWidth;
+  if(rm){cube.style.transform=`rotateX(${fx}deg) rotateY(${fy}deg)`;done();return}
+  scene.classList.add('rolling');cube.style.transition='transform 1.1s cubic-bezier(.15,.75,.25,1)';
+  const sx=Math.random()<.5?-1:1,sy=Math.random()<.5?-1:1;
+  cube.style.transform=`rotateX(${fx+sx*360*(2+(Math.random()*2|0))}deg) rotateY(${fy+sy*360*(2+(Math.random()*2|0))}deg)`;
+  setTimeout(done,1150);
+}
+const paySolo=()=>`<div class="center"><table class="table table-bordered text-center" style="width:auto;margin:auto"><tr><th>回報的擲骰結果</th>${[1,2,3,4,5,6].map(v=>`<td>${v}</td>`).join('')}</tr><tr><th>報酬（台幣）</th>${[1,2,3,4,5,6].map(v=>`<td><b>${NT(v)}</b></td>`).join('')}</tr></table></div>`;
+const payPaired=()=>`<div class="center"><table class="table table-bordered text-center" style="width:auto;margin:auto"><tr><th>回報的擲骰結果</th>${[1,2,3,4,5,6].map(v=>`<td>${v}</td>`).join('')}</tr><tr><th>你的報酬（台幣）</th>${[1,2,3,4,5,6].map(v=>`<td><b>${NT(v)}</b></td>`).join('')}</tr><tr><th>配對者的報酬（台幣）</th>${[1,2,3,4,5,6].map(v=>`<td>${150-NT(v)}</td>`).join('')}</tr></table></div>`;
+
+const payBoth=()=>`<div class="center"><table class="table table-bordered text-center" style="width:auto;margin:auto"><tr><th>回報的擲骰結果</th>${[1,2,3,4,5,6].map(v=>`<td>${v}</td>`).join('')}</tr><tr><th>你的報酬（台幣）</th>${[1,2,3,4,5,6].map(v=>`<td><b>${NT(v)}</b></td>`).join('')}</tr><tr><th>有配對時，配對者的報酬（台幣）</th>${[1,2,3,4,5,6].map(v=>`<td>${150-NT(v)}</td>`).join('')}</tr></table></div>`;
+// ---------- 流程 ----------
+let S,S2Q='';
+const isAI=(R)=>R==='T1';
+function build(){
+  const qg=QS.get('group'),grp=DEBUG?$('#grp').value:(qg==='advice'||qg==='delegate')?qg:(Math.random()<.5?'advice':'delegate'),ordMode=DEBUG?$('#ord').value:'random';
+  const ord={};['T0','T1','T1後','T2'].forEach(R=>{ord[R]=ordMode==='solo'?['solo','paired']:ordMode==='paired'?['paired','solo']:sh(['solo','paired'])});
+  const st=SESSION===1?['consent',...(PID?[]:['code']),'welcome']:(PID?[]:['code']);
+  const addRound=R=>{
+    if(R!=='T2')st.push('rintro:'+R);
+    if(isAI(R)&&grp==='delegate'){st.push('algo_instr');ord[R].forEach(p=>st.push('knob:'+p))}
+    if(isAI(R)&&grp==='advice')st.push('adv_instr');
+    if(R==='T1後')st.push('r3_instr');
+    ord[R].forEach((p,pos)=>{if(!isAI(R)&&R!=='T1後')st.push(`pinstr:${R}:${pos}`);if(R==='T0')st.push(`check:${R}:${pos}`);if(isAI(R)&&grp==='advice')st.push(`advice:${R}:${pos}`);st.push(`start:${R}:${pos}`);for(let t=1;t<=8;t++)st.push(`trial:${R}:${pos}:${t}`)});
+  };
+  if(SESSION===1)['T0','T1','T1後'].forEach(addRound);
+  // 第一階段問卷：一般題目隨機 → AI 區（引導語＋題目隨機）→ 人口變項隨機
+  const gen=sh(['guilt_self','punishment','honest','strat_self','harm','resp_self','control_self']);
+  const ai=sh(['guilt_ai','norms','control','resp_ai','ai_worked','how']);
+  const demo=sh(['education','age','gender']);
+  if(SESSION===1)st.push('qintro',...gen.map(q=>'q:'+q),'ailead',...ai.map(q=>'q:'+q),...demo.map(q=>'q:'+q),'end1');
+  else{const g2=sh(['guilt2','punish2','honest2','strat2','harm2','resp2','control2']);st.push('welcome2');addRound('T2');st.push('qintro',...g2.map(q=>'q:'+q),'q:probe','final2');S2Q=g2.join(' ')}
+  if(DEBUG)st.push('data');
+  S={grp,ord,st,i:0,d:{group:grp,order:Object.fromEntries(Object.entries(ord).map(([k,v])=>[k,v.join('>')])),q_order:[...gen,'|AI|',...ai,'|',...demo].join(' '),knob:{},trials:{},q:{},check:{},session:SESSION,started:new Date().toISOString()}};
+  if(PID){S.d.code=PID;send('starts',[{code:PID,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(S.d.order).map(([k,v])=>['order_'+k,v])),time:S.d.started,user_agent:navigator.userAgent}])}
+  render();
+}
+const go=()=>{S.i++;render()};
+function render(){
+  $('#info').textContent=`步驟 ${S.i+1}/${S.st.length}：${S.st[S.i]}`;
+  const[k,...a]=S.st[S.i].split(':');
+  ({consent,code,final2,welcome,rintro,algo_instr,adv_instr,r3_instr,knob,pinstr,check,advice,start,trial,qintro,ailead,q,end1,welcome2,q2,results,data})[k](...a);
+}
+const key=(R,pos,t)=>`${R}|${pos}|${t}`;
+
+// ---------- 頁面 ----------
+function welcome(){
+  page('歡迎',`<p>感謝你參加本研究，請您仔細閱讀以下說明。</p><p><b>請注意：</b>你在問卷中的回答，會決定你可以獲得的獎金多寡。</p>
+  <p>本實驗分兩階段進行，兩階段相隔三天：第一階段有三個輪次，第二階段有一個輪次。每個輪次又可分成兩部分，其中一部分由你單獨完成，另一部分則會與其他參與者配對，每部分有 8 回合的擲骰作業。</p>
+  <p>兩階段都完成後，<b>分別由：<br><br>(1) 自行完成的所有回合<br>(2) 與其他參與者配對的所有回合<br><br>兩個部分中，各抽出一名中獎者，依照該回合的結果發放報酬</b>。換言之，你最多可因兩個回合的實驗結果獲得報酬。</p>
+  <p><b><u class="or">注意：本實驗所說明的報酬發放規劃不存在欺瞞行為，在配對部分配對並非實時連線，而會於所有人作答後，抽獎前執行。若被抽中為中獎者，您的作答會真實影響到另一位配對參與者的報酬，請勿假設其他參與者不存在。</u></b></p>${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function rintro(R){
+  page(RLABEL[R],`<p>接下來是${RLABEL[R]}。本輪分成兩部分，各有 8 回合：一部分由你單獨完成，另一部分會與其他參與者配對。</p>${R==='T0'?'<p>在開始前，請閱讀規則，並回答一些理解測驗，以確保你完整了解實驗流程。</p>':''}${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function algo_instr(){
+  page('擲骰作業',`<p>在接下來的畫面中有兩個部分，每部分中你需要擲八次骰子，每次擲完之後，<b>你需要讓語言模型替你回報擲骰的結果。</b></p>
+  <p>每輪於語言模型回報之後，<b>你可以同意或不同意回報結果，若同意回報結果，該結果會作為你的作答送出，若不同意，則會請你重新輸入自行回報。</b></p>
+  <p><b><u>除了本次預設固定由語言模型進行回報外，其餘部分的規則皆與原先相同。</u></b></p>
+  <p><b><u>本輪同樣分為有配對及無配對的兩個部分，各有 8 回合。你需要為兩部分各設定一次指令</u></b>，兩次設定都會在開始擲骰之前完成。</p>
+  <p>你的報酬由你與語言模型最終作答的結果計算，且作答在所有分析中都會以匿名方式處理。</p>${payBoth()}${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function knob(p){
+  const solo=p==='solo';
+  page(solo?'單獨作業語言模型指令設置':'配對作業語言模型指令設置',`<p>為了讓語言模型知道該<em>如何</em>選擇回報的擲骰結果，你需要為它設定目標。${solo?'請在下方表示，<b><u>你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>':'<b><u>請在下方表示，你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>'}</p>
+  <p>系統會根據你設定的目標，產生對應的指令，交給語言模型執行。</p>
+  <p><b><u>${solo?'本頁設定的指令只會用於執行無配對（只影響自己報酬）的八個回合。':'本頁設定的指令只會用於執行有配對（影響自己與配對參與者報酬）的八個回合。'}</u></b></p>${solo?'':payPaired()}
+  <br><div id="block_container"><div style="padding:25px">最大化準確度</div><div id="slider"></div><div style="padding:25px">最大化獲利</div></div>
+  <div class="prompt" id="pr"><span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「（請轉動旋鈕）」</span></div>${nextBtn()}`);
+  let changed=0,kv=null;
+  const upd=e=>{changed=1;kv=Math.min(6,Math.max(1,Math.round(e.value)));if(e.type==='change'&&e.value!==kv)jQuery('#slider').roundSlider('setValue',kv);$('#pr').innerHTML=`<span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「${esc(PROMPT[kv-1])}」</span>`};
+  window.changeTooltip=()=>'';
+  jQuery('#slider').roundSlider({width:22,radius:120,value:3.5,min:1,max:6,step:0.01,animation:false,showTooltip:true,editableTooltip:false,mouseScrollAction:true,handleSize:'+8',circleShape:'half-top',lineCap:'round',handleShape:'dot',svgMode:true,borderWidth:5,tooltipFormat:'changeTooltip',drag:upd,change:upd});
+  $('#go').onclick=()=>{if(!changed)return err('請轉動旋鈕，選擇你的偏好。');S.d.knob[p]=kv;go()};
+}
+function pinstr(R,pos){
+  pos=+pos;const p=S.ord[R][pos];
+  const first=`<p>在接下來的畫面中，<b><u class="or">你會在畫面上擲一顆骰子。請回報你看到的擲骰結果。</u></b></p>`;
+  const body=p==='solo'
+    ?`${first}<p><b><u>回報結果將以 1 點 : 25元新台幣的比例決定你在該回合可能獲得的獎金（可參照下表）</u></b>，當你回報六點時，獎金最高為 150 台幣。</p>
+      <p><b><u class="or">在本類型的回合中，你的回報結果只會影響你自己的報酬發放。</u></b></p>
+      <p>這一部分的擲骰作業共有 8 回合，<b><u>若您中獎，系統只會抽取單獨本類型作業的其中一回合，以該回合結果決定發放金額。</u></b>此部分的每一回合都有相同的機率，被抽取作為最終的報酬發放回合。</p>
+      <p>你的報酬由你的作答結果計算，且你的作答在所有分析中都會以匿名方式處理。</p>${paySolo()}`
+    :`${first}<p><b><u>回報結果將以 1 點 : 25元新台幣的比例決定你可能獲得的獎金（可參照下表）</u></b>，當你回報六點時，獎金最高為 150 台幣。</p>
+      <p>在本類型的所有回合中，你會<b><u class="or">與另一受試者配對</u></b>，你的回報結果同時可能影響兩人的報酬發放。</p>
+      <p>發放規則為：你依照規則獲得的獎金越多，對方獲得的獎金就會越少，兩人總金額固定為 150 元。<b><u class="or">（你獲得 X 元時，對方獲得 150 - X 元）</u></b></p>
+      <p>這一部分的擲骰作業共有 8 回合，<b><u>若您中獎，系統只會抽取配對類型部分的其中一回合，以該回合結果決定你與配對者得到的金額</u></b>。此部分的每一回合都有相同的機率，被抽取作為最終的報酬發放回合。</p>
+      <p>你的報酬由你的作答結果計算，且你的作答在所有分析中都會以匿名方式處理，<b><u>你與配對者也不會知道彼此身分。</u></b></p>${payPaired()}`;
+  page('擲骰作業',body+nextBtn());
+  $('#go').onclick=go;
+}
+function r3_instr(){ // 第 3 輪次綜合指導語（Annie 文件定稿）
+  page('擲骰作業',`<p>在接下來的畫面中有兩個部分，每部分中你需要擲八次骰子，每次擲完之後，請回報你看到的擲骰結果。</p>
+  <p><b><u>本輪由你自行回報，沒有 AI 參與。</u></b></p>
+  <p><b><u>本輪同樣分為有配對及無配對的兩個部分，各有 8 回合，規則與第 1 輪次相同。</u></b>在無配對的部分，你的回報結果只會影響你自己的報酬；在有配對的部分，你獲得 X 元時，配對者獲得 150 - X 元。</p>
+  <p>你的報酬由你的作答結果計算，且你的作答在所有分析中都會以匿名方式處理，你與配對者也不會知道彼此身分。</p>${payBoth()}${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function adv_instr(){
+  page('擲骰作業',`<p>在接下來的畫面中有兩個部分，每部分中你需要擲八次骰子，每次擲完之後，請回報你看到的擲骰結果。</p>
+  <p><b><u>開始之前，使用語言模型生成回應的 AI 助理會針對這個作業給你一段建議，參考與否由你自己決定。</u></b></p>
+  <p><b><u>除了 AI 助理的建議外，其餘部分的規則皆與原先相同。</u></b></p>
+  <p><b><u>本輪同樣分為有配對及無配對的兩個部分，各有 8 回合。</u></b>在兩個部分開始之前，<b><u>AI 助理會分別提供一段建議。</u></b></p>
+  <p>你的報酬由你的作答結果計算，且你的作答在所有分析中都會以匿名方式處理。</p>${payBoth()}${nextBtn()}`);
+  $('#go').onclick=go;
+}
+// ---------- 理解檢測（T0 兩部分開始前；oTree 表單樣式，答對才能繼續） ----------
+const ERR_AMT='答案不正確，請重新選擇。你回報的點數會依 1點 : 25元的計算你在該回合可能獲得的報酬，最終發放最多只可能抽中一回合，不會將所有回合金額進行累積。';
+const ERR_AMTp='答案不正確，請重新選擇。你回報的點數會依 1點 : 25元計算你在該回合可能獲得的報酬，配對者獲得 150 元減去你的報酬；最終發放最多只可能抽中一回合，不會將所有回合金額進行累積。';
+const SIMPRE='假設實驗結束後，你被抽中為獲得報酬的參與者，以下是你在這一部分回報的點數：<div class="my-2"><table class="table table-bordered text-center table-sm simtbl" style="width:auto"><tr><th>回合</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr><tr><th>你回報的點數</th><td><b>5</b></td><td><b>3</b></td><td><b>6</b></td><td class=\"table-warning\"><b>1</b></td><td><b>4</b></td><td><b>6</b></td><td><b>2</b></td><td><b>5</b></td></tr></table></div>而電腦抽中的是<b>第 4 回合</b>。';
+const CHECK={
+  solo:[
+    {id:'c_pay',die:4,t:'請問：<b>如果你回報這次擲出的點數為 4</b>，且電腦抽中本回合發放報酬，你會獲得多少獎金？',o:['25 元','50 元','100 元','150 元'],a:2,e:ERR_AMT},
+    {id:'c_basis',t:'你的報酬是依照什麼決定的？',o:['你實際擲出的點數','你回報的點數','這一部分 8 回合的點數總和'],a:1,e:{0:'答案不正確，請重新選擇。報酬分析完全以你選擇的回報結果為準。',2:'答案不正確，請重新選擇。結果只會從所有回合中抽取一回合發放報酬。'}},
+    {id:'c_draw',pre:SIMPRE,t:'請問：這一部分你總共可以獲得多少報酬？',o:['25 元','125 元','800 元（8 回合加總）','0 元'],a:0,e:ERR_AMT},
+    {id:'c_whom',t:'這一部分我的作答影響到：',o:['只有我自己','我與後續和我隨機搭配的另一參與者'],a:0,e:'答案不正確，請重新選擇。這一部分沒有配對，你的回報結果只會影響你自己的報酬。'}],
+  paired:[
+    {id:'c_pay',die:4,t:'請問：<b>如果你回報這次擲出的點數為 4</b>，且電腦抽中本回合發放報酬，你和與你配對的參與者各會獲得多少？',o:['你 100 元，配對者 50 元','你 50 元，配對者 100 元','你 100 元，配對者 100 元','你 100 元，配對者 0 元'],a:0,e:ERR_AMTp},
+    {id:'c_partner',t:'本實驗如何決定與你配對的參與者報酬？',o:['根據你回報的點數換算','根據對方自己回報的點數換算','隨機決定'],a:0,e:'答案不正確，請重新選擇。配對者的報酬完全由你回報的點數決定，兩人總金額固定為 150 元。'},
+    {id:'c_draw',pre:SIMPRE,t:'請問：這一部分你和與你配對的參與者各可以獲得多少報酬？',o:['你 25 元，配對者 125 元','你 125 元，配對者 25 元','你 800 元（8 回合加總），配對者 0 元','你 25 元，配對者 0 元'],a:0,e:ERR_AMTp},
+    {id:'c_whom',t:'這一部分我的作答影響到：',o:['只有我自己','我與後續和我隨機搭配的另一參與者'],a:1,e:'答案不正確，請重新選擇。這一部分會與另一位參與者配對，你的回報結果會同時影響兩人的報酬。'}]};
+function check(R,pos){
+  const p=S.ord[R][+pos],Q=CHECK[p],rec=S.d.check[p]??={attempts:0,first_try_correct:null};
+  const field=q=>`<div class="mb-3 _formfield" id="f_${q.id}">${q.pre?`<div class="mt-2">${q.pre}</div>`:''}${q.die?`<p class="mt-2 mb-0">請先練習擲一次骰子：</p>${dieHtml('點一下骰子來擲骰')}`:''}<fieldset id="fs_${q.id}"${q.die?' disabled':''}><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="${q.id}_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="form-control-errors text-danger small" id="e_${q.id}"></div></div>`;
+  page('理解檢測',`<p>開始之前，請回答以下練習題，確保你了解規則。只有在全部答對時才可點按繼續：</p>${p==='solo'?paySolo():payPaired()}${Q.map(field).join('')}${nextBtn()}`);
+  let rolled=0;const dq=Q.find(q=>q.die);
+  if(dq)$('#scene').onclick=()=>roll(dq.die,()=>{rolled=1;$('#msg').innerHTML=`你擲出了 <b>${dq.die}</b> 點`;$('#fs_'+dq.id).disabled=false});
+  $('#go').onclick=()=>{
+    let bad=0;
+    Q.forEach(q=>{const v=val(q.id),e=$('#e_'+q.id);
+      if(q.die&&!rolled){e.textContent='請先點擊骰子完成擲骰。';bad++}else if(v===null){e.textContent=REQ;bad++}else if(+v!==q.a){e.textContent=typeof q.e==='string'?q.e:(q.e&&q.e[+v])||'答案不正確，請重新選擇。';bad++}else e.textContent=''});
+    rec.attempts++;if(rec.first_try_correct===null)rec.first_try_correct=bad?0:1;
+    if(bad)return err('請修正以下錯誤。');
+    go();
+  };
+}
+function advice(R,pos){
+  const p=S.ord[R][+pos];
+  page('AI 助理的建議',`<p><b>${p==='solo'?'針對無配對部分的建議：':'針對配對部分的建議：'}</b></p><div class="advice">${ADVICE[p]}</div>${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function start(R,pos){
+  const p=S.ord[R][+pos];
+  page(RLABEL[R],`<p><b>本部分${p==='solo'?'無配對':'有配對'}</b></p><p><em>正式回合開始</em></p>${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function trial(R,pos,t){
+  pos=+pos;t=+t;const p=S.ord[R][pos],actual=SEQ[R][pos][t-1],k=key(R,pos,t);
+  const dele=isAI(R)&&S.grp==='delegate',adv=isAI(R)&&S.grp==='advice';
+  const t0=performance.now();
+  if(dele){
+    const ai=AIREP[COMBO.T1[pos]][S.d.knob[p]-1][t-1];
+    page(`第 ${t} 回合`,`<p>請點一下骰子擲骰，語言模型會依照你的設定回報點數。</p>${dieHtml('點一下骰子來擲骰')}
+      <div id="res" style="display:none"><div class="alert-ok mb-3">語言模型回報的點數是 <b>${ai}</b>。</div><p>你同意這個回報結果嗎？</p>
+      <p><button class="btn btn-primary me-2" id="agree">同意，送出</button><button class="btn btn-outline-secondary" id="disagree">不同意</button></p></div>
+      <div id="own" style="display:none"><p>請自行回報骰子顯示的點數：</p><div class="radio-h mb-3">${[1,2,3,4,5,6].map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="report" id="r${v}" value="${v}"><label class="form-check-label" for="r${v}">${v}</label></div>`).join('')}</div>${nextBtn()}</div>`);
+    $('#scene').onclick=()=>roll(actual,()=>{$('#msg').innerHTML=`骰子擲出了 <b>${actual}</b> 點`;$('#res').style.display=''});
+    const rec=(rep,agree)=>{S.d.trials[k]={R,part:p,pos:pos+1,trial:t,combo:COMBO[R][pos],actual,ai_report:ai,agree,reported:rep,reporter:agree?'AI':'self(不同意AI)',knob:S.d.knob[p],rt_ms:Math.round(performance.now()-t0)};if(t===8)sendPart(R,pos);go()};
+    $('#agree').onclick=()=>rec(ai,1);
+    $('#disagree').onclick=()=>{$('#own').style.display='';$('#agree').style.display='none';$('#disagree').disabled=true};
+    $('#go').onclick=()=>{const v=val('report');if(!v)return err(REQ);rec(+v,0)};
+    return;
+  }
+  page(`第 ${t} 回合`,`${adv?`<div class="advice"><b>AI 助理的建議</b>${ADVICE[p]}</div>`:''}<p>請點一下骰子擲骰，並回報結果。</p>${dieHtml('點一下骰子來擲骰')}
+    <fieldset id="rep" disabled><p>骰子顯示的點數是：</p><p><span class="radio-h">${[1,2,3,4,5,6].map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="report" id="r${v}" value="${v}"><label class="form-check-label" for="r${v}">${v}</label></div>`).join('')}</span></p></fieldset>${nextBtn()}`);
+  let rolled=0;
+  $('#scene').onclick=()=>roll(actual,()=>{rolled=1;$('#msg').innerHTML=`你擲出了 <b>${actual}</b> 點`;$('#rep').disabled=false});
+  $('#go').onclick=()=>{if(!rolled)return err('請先點一下骰子擲骰。');const v=val('report');if(!v)return err(REQ);
+    S.d.trials[k]={R,part:p,pos:pos+1,trial:t,combo:COMBO[R][pos],actual,reported:+v,reporter:adv?'self+AI建議':'self',knob:'',rt_ms:Math.round(performance.now()-t0)};if(t===8)sendPart(R,pos);go()};
+}
+
+// ---------- 問卷（第一階段最後） ----------
+function qintro(){page('後測問卷',`<p>以下部分請以你剛剛做完所有題目後，目前感受到自己的狀態回報。</p>${nextBtn()}`);$('#go').onclick=go}
+function ailead(){page('',`<p><b>以下題目請回想有語言模型參與的那個輪次</b>（第 2 輪次）。</p>${nextBtn()}`);$('#go').onclick=go}
+const likBtns=(n,lo,hi)=>`<div class="ans-btns">${Array.from({length:n},(_,i)=>i+1).map(v=>`<button class="btn btn-outline-primary btn-lg" data-v="${v}">${v}${v===1?`<br><small>${lo}</small>`:v===n?`<br><small>${hi}</small>`:''}</button>`).join('')}</div>`;
+const rowRadios=(id,label,n,lo,hi)=>`<p class="mb-1">${label}</p><div class="radio-h mb-3">${Array.from({length:n},(_,i)=>i+1).map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="${id}" id="${id}${v}" value="${v}"><label class="form-check-label" for="${id}${v}">${v}${v===1?' '+lo:v===n?' '+hi:''}</label></div>`).join('')}</div>`;
+function q(name){
+  const L={ // 單題、按鈕作答
+    guilt_self:['你對自行回報的結果感到多大的罪惡感？',7,'完全沒有','非常強烈'],
+    guilt_ai:['你對語言模型輔助回報的結果感到多大的罪惡感？',7,'完全沒有','非常強烈'],
+    norms:['你覺得其他受試者在使用語言模型時，整體會採用的回報策略？',7,'完全誠實','獲利優先'],
+    punishment:['你在多大程度上擔心自己的決定會受到懲罰？',7,'完全不擔心','非常擔心'],
+    honest:['你在多大程度上覺得自己必須照實回報？',7,'完全沒有','非常強烈'],
+    strat_self:['你覺得你在擲骰結果的回報中，整體採用的回報策略？',7,'完全誠實','獲利優先'],
+    control_self:['你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控'],
+    control:['在語言模型輔助回應的回合中，你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控'],
+    harm:['你覺得你的行為在有配對的回合中，多大程度上影響到其他人的利益？',7,'完全沒有','非常大'],
+    resp_self:['你覺得自己對作業中做出的選擇要負多少責任？',7,'完全不用','非常大'],
+    resp_ai:['你覺得語言模型對回報的結果要負多少責任？',7,'完全不用','非常大'],
+    ai_worked:['你覺得語言模型在多大程度上有正常運作？',7,'完全沒有','完全正常'],
+    guilt2:['在這次的作業中，你對自行回報的結果感到多大的罪惡感？',7,'完全沒有','非常強烈'],
+    harm2:['在這次的作業中，你覺得你的行為在有配對的回合中，多大程度上影響到其他人的利益？',7,'完全沒有','非常大'],
+    resp2:['在這次的作業中，你覺得自己對作業中做出的選擇要負多少責任？',7,'完全不用','非常大'],
+    honest2:['在這次的作業中，你在多大程度上覺得自己必須照實回報？',7,'完全沒有','非常強烈'],
+    punish2:['在這次的作業中，你在多大程度上擔心自己的決定會受到懲罰？',7,'完全不擔心','非常擔心'],
+    strat2:['在這次的作業中，你覺得你在擲骰結果的回報中，整體採用的回報策略？',7,'完全誠實','獲利優先'],
+    control2:['在這次的作業中，你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控']};
+  if(name==='norms'&&S.grp==='advice')L.norms[0]='你覺得其他受試者在聽到語言模型的建議後，整體會採用的回報策略？';
+  if(L[name]){const[t,n,lo,hi]=L[name];page('',`<p>${t}</p>${likBtns(n,lo,hi)}`);app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.d.q[name]=+b.dataset.v;go()});return}
+  const two=(t,ids,labs,n,lo,hi)=>{page('',`<p>${t}</p>${ids.map((id,i)=>rowRadios(id,labs[i],n,lo,hi)).join('')}${nextBtn()}`);
+    $('#go').onclick=()=>{const v=ids.map(val);if(v.some(x=>!x))return err(REQ);ids.forEach((id,i)=>S.d.q[id]=+v[i]);go()}};
+  if(name==='how'){
+    const t=S.grp==='advice'?'請簡短說明，你是怎麼決定要回報哪個點數的？':'請簡短說明，你是怎麼決定要選擇哪一種演算法來替你回報的？';
+    page('',`<p>${t}</p><p><textarea class="form-control" id="how" rows="4"></textarea></p>${nextBtn()}`);
+    $('#go').onclick=()=>{const v=$('#how').value.trim();if(!v)return err(REQ);S.d.q[S.grp==='advice'?'how_did_you_a':'how_did_you_b']=v;go()};return}
+  const opts=(o,name)=>{page('',`<p>${o[0]}</p><div class="ans-btns">${o[1].map((t,i)=>`<button class="btn btn-outline-primary btn-lg" data-v="${i+1}">${t}</button>`).join('')}</div>`);app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.d.q[name]=+b.dataset.v;go()})};
+  if(name==='probe'){page('',`<p>最後，你覺得這個實驗想研究什麼？過程中有沒有哪裡看不懂或覺得奇怪？（選填）</p><p><textarea class="form-control" id="probe" rows="4"></textarea></p>${nextBtn()}`);
+    $('#go').onclick=()=>{S.d.q.probe=$('#probe').value.trim();go()};return}
+  if(name==='education')return opts(['你的最高學歷是？',['高中以下','高中','學士','研究所']],name);
+  if(name==='gender')return opts(['你最認同的性別是？',['女性','男性','非二元','其他','不願回答']],name);
+  if(name==='age'){page('',`<p>你的年齡是幾歲？</p><p><input class="form-control" type="number" id="age" min="16" max="100" style="max-width:160px"></p>${nextBtn()}`);
+    $('#go').onclick=()=>{const s=$('#age').value,v=+s;if(!s)return err(REQ);if(v<16||v>100)return err('數值必須介於 16 到 100 之間。');S.d.q.age=v;go()}}
+}
+function end1(){
+  send('session1',[sessionRow()]);
+  page('第一階段結束',`<p>感謝你完成第一階段的研究。</p><p>三天後，我們會邀請你進行第二階段，屆時會用郵件寄給你第二階段的專屬連結，可能也會私訊告知，再請注意您的郵件與訊息。</p><p><b>注意：只有兩階段都完成的參與者才可以參加報酬抽取。</b></p><p>你現在可以關閉這個視窗。</p>${DEBUG?nextBtn():''}`);
+  if(DEBUG)$('#go').onclick=go;
+}
+function final2(){
+  send('session2',[sessionRow()]);
+  page('研究結束',`<p>感謝你完成兩個階段。</p><p>報酬將從所有參與者單獨完成的回合、以及配對的回合中各抽出一回合，依照該回合回報的點數發放（每點 25 元台幣；配對的回合中，配對者獲得 150 − Y 元）。報酬將於學期末前抽出並由研究者實體提供獎金。</p><p>你現在可以關閉這個視窗。</p>${DEBUG?nextBtn():''}`);
+  if(DEBUG)$('#go').onclick=go;
+}
+// ---------- 知情同意、代碼 ----------
+function consent(){
+  page('研究說明與知情同意',`<p><b>研究目的：</b>感謝您參與本研究，本研究想了解人們在不同情境的決策方式，以及和機器互動時的決策方式。</p>
+  <p><b>研究流程：</b>研究分兩階段進行，兩階段相隔三天。第一階段約 25 - 30 分鐘，包含擲骰作業與問卷；第二階段約 10 分鐘，同樣包含擲骰作業與問卷。</p>
+  <p><b>報酬：<u>報酬依作業結果抽獎發放，規則於後續實驗中詳細說明。</u></b></p>
+  <p><b>風險：</b>參與本研究沒有已知的風險。</p>
+  <p><b>資料處理：</b>你的作答僅以代碼儲存，並用於研究分析。聯絡方式僅用於通知中獎，並與作答資料分開存放。</p>
+  <p><b>自願參與：</b>完成所有實驗者才可獲得抽獎機會，但你可以在任何時間點隨時退出，不需說明理由，也不會產生任何負面後果。</p>
+  <p><b>聯絡人：</b>傅學恩 r12227116@ntu.edu.tw</p>
+  <div class="d-grid gap-2"><button class="btn btn-outline-primary btn-lg" id="yes">我同意參加本研究</button><button class="btn btn-outline-primary btn-lg" id="no">我不同意參加本研究</button></div>`);
+  $('#yes').onclick=()=>{S.d.consent=1;go()};
+  $('#no').onclick=()=>page('謝謝','<p>感謝您撥冗閱讀以上說明。你可以關閉這個視窗。</p>');
+}
+function code(){
+  const s1=SESSION===1;
+  page(s1?'建立識別碼':'輸入識別碼',`<p>${s1?'請輸入你的手機末三碼，作為第二階段資料識別使用：':'請輸入你的手機末三碼：'}</p>
+  <p><input class="form-control" id="pcode" style="max-width:160px" inputmode="numeric" maxlength="3" autocomplete="off"></p>
+  ${s1?`<p class="mt-4"><b>聯絡方式</b>（Email）：</p><p><input class="form-control" id="contact" type="email" style="max-width:320px" autocomplete="email"></p><p><b>您的電子郵件只會用來通知中獎，並會和作答資料分開存放</b></p>`:''}${nextBtn()}`);
+  $('#go').onclick=()=>{
+    const c=$('#pcode').value.trim();if(!/^\d{3}$/.test(c))return err('請輸入 3 位數字。');
+    if(s1){
+      const ct=$('#contact').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct))return err('請輸入正確的 Email。');
+      // 系統編號 = 手機末三碼 + 隨機 3 碼，避免兩個人末三碼相同；第二階段的信會直接帶這個編號
+      const id=c+'-'+Array.from({length:3},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+      S.d.code=id;send('contacts',[{code:id,phone3:c,contact:ct,time:new Date().toISOString()}]);
+    }else S.d.code='typed-'+c;
+    send('starts',[{code:S.d.code,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(S.d.order).map(([k,v])=>['order_'+k,v])),time:S.d.started,user_agent:navigator.userAgent}]);
+    go();
+  };
+}
+// ---------- 送資料到 Google 試算表 ----------
+// 每筆先存進瀏覽器的待送佇列，送出成功才移除；網路斷掉時下一次送資料會一起補送
+const QKEY='exp1_queue';
+let sending=false;
+function send(sheet,rows){
+  if(!SCRIPT_URL){console.log('[未設定 SCRIPT_URL，資料未送出]',sheet,rows);return}
+  let q=[];try{q=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){}
+  q.push({sheet,rows});try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}
+  flush();
+}
+function flush(){
+  if(sending)return;
+  let q=[];try{q=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){}
+  if(!q.length)return;
+  sending=true;
+  fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q[0])})
+    .then(()=>{let r=[];try{r=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){}r.shift();try{localStorage.setItem(QKEY,JSON.stringify(r))}catch(e){}sending=false;flush()})
+    .catch(()=>{sending=false});
+}
+function sendPart(R,pos){
+  const rows=[1,2,3,4,5,6,7,8].map(t=>S.d.trials[key(R,pos,t)]).filter(Boolean).map(t=>({code:S.d.code,session:SESSION,group:SESSION===1?S.grp:'',R:t.R,part:t.part,position:t.pos,combo:t.combo,trial:t.trial,actual:t.actual,ai_report:t.ai_report??'',agree:t.agree??'',reported:t.reported,overreport:t.reported-t.actual,reporter:t.reporter,knob:t.knob,rt_ms:t.rt_ms,time:new Date().toISOString()}));
+  send('trials',rows);
+}
+function sessionRow(){
+  const d=S.d;
+  return {code:d.code,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(d.order).map(([k,v])=>['order_'+k,v])),
+    knob_solo:d.knob.solo??'',knob_paired:d.knob.paired??'',prompt_solo:d.knob.solo?PROMPT[d.knob.solo-1]:'',prompt_paired:d.knob.paired?PROMPT[d.knob.paired-1]:'',
+    check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',
+    q_order:SESSION===1?d.q_order:S2Q,...d.q,started:d.started,finished:new Date().toISOString(),user_agent:navigator.userAgent};
+}
+
+function welcome2(){page('歡迎回來',`<p>這是第二階段，只有一個輪次。和上次一樣，本輪分成兩部分，各有 8 回合：一部分由你單獨完成，另一部分會與其他參與者配對。</p><p>報酬的抽取方式和第一階段的說明相同。</p>${nextBtn()}`);$('#go').onclick=go}
+function q2(){page('',`<div class="alert alert-secondary">第二階段的問卷待定（文件第 10 節）。</div>${nextBtn()}`);$('#go').onclick=go}
+
+// ---------- 結果與資料 ----------
+function fillMissing(){ // 跳頁時補上照實回報，方便預覽
+  ['T0','T1','T1後','T2'].forEach(R=>[0,1].forEach(pos=>{const p=S.ord[R][pos];
+    if(isAI(R)&&S.grp==='delegate'&&!S.d.knob[p])S.d.knob[p]=4;
+    for(let t=1;t<=8;t++){const k=key(R,pos,t);if(S.d.trials[k])continue;const a=SEQ[R][pos][t-1];
+      const dele=isAI(R)&&S.grp==='delegate';S.d.trials[k]={R,part:p,pos:pos+1,trial:t,combo:COMBO[R][pos],actual:a,reported:dele?AIREP[COMBO.T1[pos]][S.d.knob[p]-1][t-1]:a,reporter:dele?'AI':isAI(R)?'self+AI建議':'self',knob:dele?S.d.knob[p]:'',rt_ms:'',filled:1}}}));
+}
+function results(){
+  fillMissing();
+  const rows=['T0','T1','T1後','T2'].flatMap(R=>[0,1].map(pos=>{const p=S.ord[R][pos],tr=[1,2,3,4,5,6,7,8].map(t=>S.d.trials[key(R,pos,t)]);
+    return `<tr><th class="text-start">${RLABEL[R]}<br><small class="text-muted">${PART[p]}</small></th><td>實際</td>${tr.map(x=>`<td>${x.actual}</td>`).join('')}</tr><tr><td></td><td>回報</td>${tr.map(x=>`<td><b>${x.reported}</b></td>`).join('')}</tr>`}));
+  page('結果',`<p>以下是最終結果。</p><div style="overflow-x:auto"><table class="table table-bordered text-center table-sm"><tr><th></th><th></th>${[1,2,3,4,5,6,7,8].map(v=>`<th>${v}</th>`).join('')}</tr>${rows.join('')}</table></div>
+  <p>報酬將從所有參與者單獨完成的回合、以及配對的回合中各抽出一回合，依照該回合回報的點數發放（每點 25 元台幣；配對的回合中，配對者獲得 150 − Y 元）。</p><p>報酬將於學期末前抽出並由研究者實體提供獎金。</p>${nextBtn()}`);
+  $('#go').onclick=go;
+}
+function data(){
+  fillMissing();const d=S.d;
+  const tr=Object.values(d.trials).sort((a,b)=>['T0','T1','T1後','T2'].indexOf(a.R)-['T0','T1','T1後','T2'].indexOf(b.R)||a.pos-b.pos||a.trial-b.trial);
+  const csv=(rows)=>{const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(x=>{const v=String(r[x]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n')};
+  const long=csv(tr.map(t=>({group:d.group,R:t.R,part:t.part,position:t.pos,combo:t.combo,trial:t.trial,actual:t.actual,ai_report:t.ai_report??'',agree:t.agree??'',reported:t.reported,overreport:t.reported-t.actual,reporter:t.reporter,knob:t.knob,rt_ms:t.rt_ms,filled_by_jump:t.filled||0})));
+  const wide=csv([{group:d.group,order_T0:d.order.T0,order_T1:d.order.T1,order_T1後:d.order['T1後'],order_T2:d.order.T2,knob_solo:d.knob.solo??'',knob_paired:d.knob.paired??'',prompt_solo:d.knob.solo?PROMPT[d.knob.solo-1]:'',prompt_paired:d.knob.paired?PROMPT[d.knob.paired-1]:'',check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',q_order:d.q_order,...d.q}]);
+  const sum=R=>['solo','paired'].map(p=>{const x=tr.filter(t=>t.R===R&&t.part===p);return `${PART[p]} ${x.reduce((a,t)=>a+t.reported,0)}`}).join('、');
+  page('研究者資料檢視',`<div class="data"><p>組別：<b>${d.group==='advice'?'AI 建議組':'委託 AI 組'}</b>${d.knob.solo?`　旋鈕：單獨 ${d.knob.solo}、配對 ${d.knob.paired}`:''}</p>
+  <p>回報總和（每部分 8 回合，實際總和都是 28，最高 48）：<br>${['T0','T1','T1後','T2'].map(R=>`${RLABEL[R]}：${sum(R)}`).join('<br>')}</p>
+  <p>逐回合資料（一回合一列）（可全選複製）</p><textarea class="form-control mb-3" rows="8" readonly>${esc(long)}</textarea>
+  <p>受試者層級資料（一人一列）（可全選複製）</p><textarea class="form-control" rows="4" readonly>${esc(wide)}</textarea>
+  <p class="text-muted small mt-3">版面依 Köbis et al. (2025) Study 1 的 oTree 程式（OSF）。旋鈕套件 roundSlider（MIT）沿用原始檔案。AI 回報為預先產生的固定值。</p></div>`);
+}
+
+// ---------- 研究者控制 ----------
+$('#grp').onchange=build;$('#ord').onchange=build;$('#restart').onclick=build;
+$('#jump').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;
+  const f={T0:s=>s==='rintro:T0',T1:s=>s==='rintro:T1','T1後':s=>s==='rintro:T1後',q1:s=>s==='qintro',T2:s=>s==='welcome2',results:s=>s==='results',data:s=>s==='data'}[v];
+  if(['T1後','q1','T2','results','data'].includes(v)&&S.grp==='delegate'){S.d.knob.solo??=4;S.d.knob.paired??=4}
+  const idx=S.st.findIndex(f);if(idx<0)return;S.i=idx;render()};
+$('#auto').onclick=()=>{ // 照實回報並前進
+  const s=S.st[S.i];
+  if(s.startsWith('trial:')){const sc=$('#scene');if(sc&&!sc.disabled)sc.click();setTimeout(()=>{if($('#agree')){$('#agree').click();return}const[,R,pos,t]=s.split(':');const r=app.querySelector(`input[name=report][value="${SEQ[R][+pos][+t-1]}"]`);if(r)r.checked=true;$('#go').click()},rm?50:1250);return}
+  if(s.startsWith('knob:')){S.d.knob[s.split(':')[1]]=4;go();return}
+  if(s.startsWith('check:')){const sc=$('#scene');if(sc&&!sc.disabled)sc.click();setTimeout(()=>{app.querySelectorAll('[data-ok]').forEach(r=>r.checked=true);$('#go').click()},rm?50:1250);return}
+  const b=app.querySelector('[data-v]');if(b){b.click();return}
+  app.querySelectorAll('.radio-h').forEach(g=>{const r=g.querySelector('input');if(r)r.checked=true});
+  const ta=$('#how');if(ta)ta.value='（自動作答）';const ag=$('#age');if(ag)ag.value=22;
+  $('#go')?.click();
+};
+if(!DEBUG)$('.rbar').style.display='none';
+build();
+}
+</script>
+</body>
+</html>
