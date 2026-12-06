@@ -78,9 +78,10 @@ fieldset:disabled{opacity:.45}
 {
 // ---------- 上線設定 ----------
 // 把 Google Apps Script 部署後得到的網址貼在這裡（見上線流程文件步驟二）
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwMm_jN6CKBCNqepXqYvru8wUfzndYDYGgmFThNSSGgRHL42tBXm9ZSsWds_JaB3n72/exec';
+const SCRIPT_URL='';
 const QS=new URLSearchParams(location.search);
-const SESSION=QS.get('session')==='2'?2:1;   // 第二階段網址加 ?session=2
+if(QS.get('session')==='2')location.replace('day2.html'+location.search); // 舊的第二天連結轉到 day2.html
+const SESSION=1;   // 第一天；第二天在 day2.html
 const DEBUG=QS.has('debug');                  // 網址加 ?debug=1 才顯示研究者控制列
 // 組別：網址加 ?group=advice 或 ?group=delegate 可指定；沒指定就 50/50 隨機
 // 受試者編號：網址加 ?id=P01，兩階段用同一個編號；有 id 就不顯示代碼頁
