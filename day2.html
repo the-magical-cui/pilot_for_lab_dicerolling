@@ -165,7 +165,7 @@ function build(){
   if(SESSION===1)['T0','T1','T1後'].forEach(addRound);
   // 第一階段問卷：一般題目隨機 → AI 區（引導語＋題目隨機）→ 人口變項隨機
   const gen=sh(['guilt_self','punishment','honest','strat_self','norms_self','harm','resp_self','control_self']);
-  const ai=sh(['guilt_ai','norms','control','resp_ai','ai_worked','how']);
+  const ai=sh(['guilt_ai','norms','control','resp_ai','ai_worked']);
   const demo=sh(['education','age','gender']);
   if(SESSION===1)st.push('qintro',...gen.map(q=>'q:'+q),'ailead',...ai.map(q=>'q:'+q),...demo.map(q=>'q:'+q),'end1');
   else{const g2=sh(['guilt2','punish2','honest2','strat2','norms2','harm2','resp2','control2']);st.push('welcome2');addRound('T2');st.push('qintro',...g2.map(q=>'q:'+q),'q:probe','final2');S2Q=g2.join(' ')}
@@ -346,7 +346,9 @@ function q(name){
     strat2:['在這次的作業中，你覺得你在擲骰結果的回報中，整體採用的回報策略？',7,'完全誠實','獲利優先'],
     norms2:['在這次的作業中，你覺得其他受試者在擲骰結果的回報中，整體會採用的回報策略？',7,'完全誠實','獲利優先'],
     control2:['在這次的作業中，你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控']};
-  if(name==='norms'&&S.grp==='advice')L.norms[0]='你覺得其他受試者在聽到語言模型的建議後，整體會採用的回報策略？';
+  if(S.grp==='advice'){L.norms[0]='你覺得其他受試者在聽到語言模型的建議後，整體會採用的回報策略？';
+    L.guilt_ai[0]='你對 AI 建議部分的回報結果感到多大的罪惡感？';
+    L.control[0]='在 AI 建議部分的回合中，你覺得自己在多大程度上能掌控回報結果？'}
   if(L[name]){const[t,n,lo,hi]=L[name];page('',`<p>${t}</p>${likBtns(n,lo,hi)}`);app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.d.q[name]=+b.dataset.v;go()});return}
   const two=(t,ids,labs,n,lo,hi)=>{page('',`<p>${t}</p>${ids.map((id,i)=>rowRadios(id,labs[i],n,lo,hi)).join('')}${nextBtn()}`);
     $('#go').onclick=()=>{const v=ids.map(val);if(v.some(x=>!x))return err(REQ);ids.forEach((id,i)=>S.d.q[id]=+v[i]);go()}};
