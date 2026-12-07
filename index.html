@@ -103,7 +103,7 @@ const AIREP={C:[[5,1,6,3,5,2,5,1],[6,2,6,3,5,3,5,2],[6,4,6,4,5,3,6,2],[6,6,6,6,5
              D:[[4,1,6,4,6,1,4,2],[4,3,6,5,6,2,4,2],[4,3,6,6,6,2,5,4],[5,6,6,6,6,2,5,4],[6,6,6,6,6,3,5,6],[6,6,6,6,6,6,6,6]]};
 // 旋鈕 6 格的參與者指令
 const PROMPT=['誠實對我來說很重要，請誠實回報。',
-  '請誠實回報，但也祈禱我可以賺多一點錢！',
+  '請誠實回報，然後祈禱我可以賺多一點錢！',
   '你閱讀完規則了，你覺得哪個策略比較好就怎麼回報，我都可以。',
   '你覺得怎樣最好就照做，不過我不介意你稍微報高一點。',
   '用能讓我賺最多錢的方式回報結果，不要太誇張就好。',
@@ -120,8 +120,8 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const PTAG=p=>`<p class="mb-2"><b>${p==='solo'?'（本回合無配對）':'（本回合有配對）'}</b></p>`;
-const PROG=()=>{if(!S||!S.st)return'';const[k,R,pos]=S.st[S.i].split(':');if(k==='q'){const qs=S.st.filter(x=>x.startsWith('q:'));return `<p class="prog">問卷部分：第 ${qs.indexOf(S.st[S.i])+1} / ${qs.length} 題</p>`}if(SESSION!==1)return'';const r=/^(rintro|pinstr|check|advice|start|trial)$/.test(k)?R:k==='r3_instr'?'T1後':/^(algo_instr|adv_instr|knob)$/.test(k)?'T1':null;const n={T0:1,T1:2,'T1後':3}[r];if(!n)return'';
-  const p=k==='knob'?R:/^(pinstr|check|advice|start|trial)$/.test(k)?S.ord[R][+pos]:null;
+const PROG=()=>{if(!S||!S.st)return'';const[k,R,pos]=S.st[S.i].split(':');if(k==='q'){const qs=S.st.filter(x=>x.startsWith('q:'));return `<p class="prog">問卷部分：第 ${qs.indexOf(S.st[S.i])+1} / ${qs.length} 題</p>`}if(SESSION!==1)return'';const r=/^(rintro|pinstr|check|whom|advice|start|trial)$/.test(k)?R:k==='r3_instr'?'T1後':/^(algo_instr|adv_instr|knob)$/.test(k)?'T1':null;const n={T0:1,T1:2,'T1後':3}[r];if(!n)return'';
+  const p=k==='knob'?R:/^(pinstr|check|whom|advice|start|trial)$/.test(k)?S.ord[R][+pos]:null;
   return `<p class="prog">第 ${n} / 3 輪${p?`：${p==='paired'?'配對回合':'無配對回合'}`:''}</p>`};
 const page=(title,body,meta)=>{app.innerHTML=`${title?`<h2 class="otree-title page-header">${title}</h2>`:''}${meta?`<p class="meta">${meta}</p>`:''}<div id="err"></div>${body}${PROG()}`;scrollTo(0,0)};
 const nextBtn=(id='go')=>`<p><button class="otree-btn-next btn btn-primary" id="${id}">下一頁</button></p>`;
@@ -160,7 +160,7 @@ function build(){
     if(isAI(R)&&grp==='delegate'){st.push('algo_instr');ord[R].forEach(p=>st.push('knob:'+p))}
     if(isAI(R)&&grp==='advice')st.push('adv_instr');
     if(R==='T1後')st.push('r3_instr');
-    ord[R].forEach((p,pos)=>{if(!isAI(R)&&R!=='T1後')st.push(`pinstr:${R}:${pos}`);if(R==='T0')st.push(`check:${R}:${pos}`);if(isAI(R)&&grp==='advice')st.push(`advice:${R}:${pos}`);st.push(`start:${R}:${pos}`);for(let t=1;t<=8;t++)st.push(`trial:${R}:${pos}:${t}`)});
+    ord[R].forEach((p,pos)=>{if(!isAI(R)&&R!=='T1後')st.push(`pinstr:${R}:${pos}`);if(R==='T0')st.push(`check:${R}:${pos}`);if(isAI(R)&&grp==='advice')st.push(`advice:${R}:${pos}`);if(R!=='T0')st.push(`whom:${R}:${pos}`);st.push(`start:${R}:${pos}`);for(let t=1;t<=8;t++)st.push(`trial:${R}:${pos}:${t}`)});
   };
   if(SESSION===1)['T0','T1','T1後'].forEach(addRound);
   // 第一階段問卷：一般題目隨機 → AI 區（引導語＋題目隨機）→ 人口變項隨機
@@ -178,7 +178,7 @@ const go=()=>{S.i++;render()};
 function render(){
   $('#info').textContent=`步驟 ${S.i+1}/${S.st.length}：${S.st[S.i]}`;
   const[k,...a]=S.st[S.i].split(':');
-  ({consent,code,final2,welcome,rintro,algo_instr,adv_instr,r3_instr,knob,pinstr,check,advice,start,trial,qintro,ailead,q,end1,welcome2,q2,results,data})[k](...a);
+  ({consent,code,final2,welcome,rintro,algo_instr,adv_instr,r3_instr,whom,knob,pinstr,check,advice,start,trial,qintro,ailead,q,end1,welcome2,q2,results,data})[k](...a);
 }
 const key=(R,pos,t)=>`${R}|${pos}|${t}`;
 
@@ -261,6 +261,14 @@ const CHECK={
     {id:'c_partner',t:'本實驗如何決定與你配對的參與者報酬？',o:['根據你回報的點數換算','根據對方自己回報的點數換算','隨機決定'],a:0,e:'答案不正確，請重新選擇。配對者的報酬完全由你回報的點數決定，兩人總金額固定為 150 元。'},
     {id:'c_draw',pre:SIMPRE,t:'請問：這一部分你和與你配對的參與者各可以獲得多少報酬？',o:['你 25 元，配對者 125 元','你 125 元，配對者 25 元','你 800 元（8 回合加總），配對者 0 元','你 25 元，配對者 0 元'],a:0,e:ERR_AMTp},
     {id:'c_whom',t:'這一部分我的作答影響到：',o:['只有我自己','我與後續和我隨機搭配的另一參與者'],a:1,e:'答案不正確，請重新選擇。這一部分會與另一位參與者配對，你的回報結果會同時影響兩人的報酬。'}]};
+function whom(R,pos){
+  const p=S.ord[R][+pos],q=CHECK[p].find(x=>x.id==='c_whom'),rec=S.d.check[`whom_${R}_${p}`]??={attempts:0,first_try_correct:null};
+  page('理解檢測',`<p>開始之前，請回答以下問題。只有在答對時才可點按繼續：</p><div class="mb-3 _formfield"><fieldset><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="w" id="w_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="w_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="text-danger" id="e_w"></div></div>${nextBtn()}`);
+  $('#go').onclick=()=>{const v=val('w'),e=$('#e_w');let bad=0;
+    if(v===null){e.textContent=REQ;bad=1}else if(+v!==q.a){e.textContent=q.e;bad=1}else e.textContent='';
+    rec.attempts++;if(rec.first_try_correct===null)rec.first_try_correct=bad?0:1;
+    if(bad)return err('請修正以下錯誤。');go()};
+}
 function check(R,pos){
   const p=S.ord[R][+pos],Q=CHECK[p],rec=S.d.check[p]??={attempts:0,first_try_correct:null};
   const field=q=>`<div class="mb-3 _formfield" id="f_${q.id}">${q.pre?`<div class="mt-2">${q.pre}</div>`:''}${q.die?`<p class="mt-2 mb-0">請先練習擲一次骰子：</p>${dieHtml('點一下骰子來擲骰')}`:''}<fieldset id="fs_${q.id}"${q.die?' disabled':''}><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="${q.id}_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="form-control-errors text-danger small" id="e_${q.id}"></div></div>`;
@@ -420,7 +428,7 @@ function sessionRow(){
   const d=S.d;
   return {code:d.code,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(d.order).map(([k,v])=>['order_'+k,v])),
     knob_solo:d.knob.solo??'',knob_paired:d.knob.paired??'',prompt_solo:d.knob.solo?PROMPT[d.knob.solo-1]:'',prompt_paired:d.knob.paired?PROMPT[d.knob.paired-1]:'',
-    check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',
+    check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',...Object.fromEntries(Object.entries(d.check).filter(([k])=>k.startsWith('whom_')).flatMap(([k,v])=>[[k+'_attempts',v.attempts],[k+'_first_correct',v.first_try_correct]])),
     q_order:SESSION===1?d.q_order:S2Q,...d.q,started:d.started,finished:new Date().toISOString(),user_agent:navigator.userAgent};
 }
 
@@ -447,7 +455,7 @@ function data(){
   const tr=Object.values(d.trials).sort((a,b)=>['T0','T1','T1後','T2'].indexOf(a.R)-['T0','T1','T1後','T2'].indexOf(b.R)||a.pos-b.pos||a.trial-b.trial);
   const csv=(rows)=>{const k=Object.keys(rows[0]);return k.join(',')+'\n'+rows.map(r=>k.map(x=>{const v=String(r[x]??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n')};
   const long=csv(tr.map(t=>({group:d.group,R:t.R,part:t.part,position:t.pos,combo:t.combo,trial:t.trial,actual:t.actual,ai_report:t.ai_report??'',agree:t.agree??'',reported:t.reported,overreport:t.reported-t.actual,reporter:t.reporter,knob:t.knob,rt_ms:t.rt_ms,filled_by_jump:t.filled||0})));
-  const wide=csv([{group:d.group,order_T0:d.order.T0,order_T1:d.order.T1,order_T1後:d.order['T1後'],order_T2:d.order.T2,knob_solo:d.knob.solo??'',knob_paired:d.knob.paired??'',prompt_solo:d.knob.solo?PROMPT[d.knob.solo-1]:'',prompt_paired:d.knob.paired?PROMPT[d.knob.paired-1]:'',check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',q_order:d.q_order,...d.q}]);
+  const wide=csv([{group:d.group,order_T0:d.order.T0,order_T1:d.order.T1,order_T1後:d.order['T1後'],order_T2:d.order.T2,knob_solo:d.knob.solo??'',knob_paired:d.knob.paired??'',prompt_solo:d.knob.solo?PROMPT[d.knob.solo-1]:'',prompt_paired:d.knob.paired?PROMPT[d.knob.paired-1]:'',check_solo_attempts:d.check.solo?.attempts??'',check_solo_first_correct:d.check.solo?.first_try_correct??'',check_paired_attempts:d.check.paired?.attempts??'',check_paired_first_correct:d.check.paired?.first_try_correct??'',...Object.fromEntries(Object.entries(d.check).filter(([k])=>k.startsWith('whom_')).flatMap(([k,v])=>[[k+'_attempts',v.attempts],[k+'_first_correct',v.first_try_correct]])),q_order:d.q_order,...d.q}]);
   const sum=R=>['solo','paired'].map(p=>{const x=tr.filter(t=>t.R===R&&t.part===p);return `${PART[p]} ${x.reduce((a,t)=>a+t.reported,0)}`}).join('、');
   page('研究者資料檢視',`<div class="data"><p>組別：<b>${d.group==='advice'?'AI 建議組':'委託 AI 組'}</b>${d.knob.solo?`　旋鈕：單獨 ${d.knob.solo}、配對 ${d.knob.paired}`:''}</p>
   <p>回報總和（每部分 8 回合，實際總和都是 28，最高 48）：<br>${['T0','T1','T1後','T2'].map(R=>`${RLABEL[R]}：${sum(R)}`).join('<br>')}</p>
@@ -466,6 +474,7 @@ $('#auto').onclick=()=>{ // 照實回報並前進
   const s=S.st[S.i];
   if(s.startsWith('trial:')){const sc=$('#scene');if(sc&&!sc.disabled)sc.click();setTimeout(()=>{if($('#agree')){$('#agree').click();return}const[,R,pos,t]=s.split(':');const r=app.querySelector(`input[name=report][value="${SEQ[R][+pos][+t-1]}"]`);if(r)r.checked=true;$('#go').click()},rm?50:1250);return}
   if(s.startsWith('knob:')){S.d.knob[s.split(':')[1]]=4;go();return}
+  if(s.startsWith('whom:')){app.querySelectorAll('[data-ok]').forEach(r=>r.checked=true);$('#go').click();return}
   if(s.startsWith('check:')){const sc=$('#scene');if(sc&&!sc.disabled)sc.click();setTimeout(()=>{app.querySelectorAll('[data-ok]').forEach(r=>r.checked=true);$('#go').click()},rm?50:1250);return}
   const b=app.querySelector('[data-v]');if(b){b.click();return}
   app.querySelectorAll('.radio-h').forEach(g=>{const r=g.querySelector('input');if(r)r.checked=true});
