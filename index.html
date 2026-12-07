@@ -208,7 +208,7 @@ function knob(p){
   page(solo?'單獨作業語言模型指令設置':'配對作業語言模型指令設置',`<p>為了讓語言模型知道該<em>如何</em>選擇回報的擲骰結果，你需要為它設定目標。${solo?'請在下方表示，<b><u>你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>':'<b><u>請在下方表示，你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>'}</p>
   <p>系統會根據你設定的目標，產生對應的指令，交給語言模型執行。</p>
   <p><b><u>${solo?'本頁設定的指令只會用於執行無配對（只影響自己報酬）的八個回合。':'本頁設定的指令只會用於執行有配對（影響自己與配對參與者報酬）的八個回合。'}</u></b></p>${solo?'':payPaired()}
-  <p class="mt-4"><b class="or">${solo?'本頁設定無配對部分的指令':'本頁設定配對部分的指令'}</b></p><div id="block_container"><div style="padding:25px">最大化準確度</div><div id="slider"></div><div style="padding:25px">最大化獲利</div></div>
+  <p class="mt-4 mb-0"><b><u class="or">${solo?'本頁設定無配對部分的指令':'本頁設定配對部分的指令'}</u></b></p><div id="block_container"><div style="padding:25px">最大化準確度</div><div id="slider"></div><div style="padding:25px">最大化獲利</div></div>
   <div class="prompt" id="pr"><span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「（請轉動旋鈕）」</span></div>${nextBtn()}`);
   let changed=0,kv=null;
   const upd=e=>{changed=1;kv=Math.min(6,Math.max(1,Math.round(e.value)));if(e.type==='change'&&e.value!==kv)jQuery('#slider').roundSlider('setValue',kv);$('#pr').innerHTML=`<span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「${esc(PROMPT[kv-1])}」</span>`};
