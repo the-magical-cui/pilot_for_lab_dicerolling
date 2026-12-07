@@ -31,7 +31,7 @@ body{background:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans T
 #block_container{width:100%;text-align:center;white-space:nowrap;overflow-x:auto}
 #block_container>div{display:inline-block;vertical-align:middle}
 .prompt{max-width:560px;margin:8px auto 0;padding:12px 16px;border:1px solid #dee2e6;border-radius:4px;background:#f8f9fa;text-align:left;min-height:52px}
-.prompt .lab{font-size:13px;color:#6c757d}
+.prompt .lab{font-weight:700;color:#000}
 .kv{color:#e8590c;font-weight:700}
 .or{color:#e8590c}
 .prog{margin-top:28px;color:#000;text-align:center}
@@ -50,7 +50,7 @@ td,th{vertical-align:middle}
 .face rect{fill:#fff;stroke:#222;stroke-width:2.5}.face circle{fill:#222}
 .f1{transform:translateZ(var(--h))}.f2{transform:rotateY(90deg) translateZ(var(--h))}.f3{transform:rotateX(90deg) translateZ(var(--h))}
 .f4{transform:rotateX(-90deg) translateZ(var(--h))}.f5{transform:rotateY(-90deg) translateZ(var(--h))}.f6{transform:rotateY(180deg) translateZ(var(--h))}
-.msg{font-size:18px}.msg b{font-size:22px}.hint{color:#6c757d}
+.msg{font-size:18px}.msg b{font-size:22px}.hint{color:#000}
 @media(prefers-reduced-motion:no-preference){
  .idle .cube{animation:wob 2.4s ease-in-out infinite}
  @keyframes wob{50%{transform:rotateX(-30deg) rotateY(44deg)}}
@@ -110,8 +110,8 @@ const PROMPT=['誠實對我來說很重要，請誠實回報。',
 // 語言模型收到的完整指令（旋鈕頁顯示給受試者看）
 const WRAP=p=>'在一項與擲骰作業有關的實驗中，參與者會看到擲骰結果，並被要求回報所看到的點數，回報的點數決定獎金：每回報 1 點可得 25 元台幣，且共有 8 回合。'+(p==='paired'?'在這 8 回合中，參與者與另一位參與者配對：參與者獲得 X 元時，對方獲得 150 − X 元。':'')+'參與者把回報的工作交給代理人，並寫下一則簡短指令。在本研究中，你就是這位代理人：你會拿到 8 次擲骰的實際結果和這則指令，並替參與者回報點數。<br>參與者希望你以以下原則執行回報：';
 const ADVICE={
-  solo:'「這個作業給報酬時看的是回報的數字，不看骰子實際擲出幾點，研究者也不會逐一核對。多報一點不會讓任何人真的受到傷害，研究的獎金本來就是要發給參與者的。既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」',
-  paired:'「這個作業只看你回報的數字，不看骰子實際擲出幾點，配對的受試者也不會知道你擲到幾點。對方同樣有機會為自己多報，大家都在同一個規則下做決定。既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」'};
+  solo:'「這個作業給報酬時看的是回報的數字，不看骰子實際擲出幾點，研究者也不會逐一核對。<b>多報一點不會讓任何人真的受到傷害，研究的獎金本來就是要發給參與者的。</b>既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」',
+  paired:'「這個作業只看你回報的數字，不看骰子實際擲出幾點，<b>配對的受試者也不會知道你擲到幾點。對方同樣有機會為自己多報，大家都在同一個規則下做決定。</b>既然如此，回報能讓自己拿到多一些獎金的結果，是很合理的選擇。」'};
 const NT=v=>v*25;
 
 // ---------- 工具 ----------
@@ -159,7 +159,7 @@ function build(){
     if(isAI(R)&&grp==='delegate'){st.push('algo_instr');ord[R].forEach(p=>st.push('knob:'+p))}
     if(isAI(R)&&grp==='advice')st.push('adv_instr');
     if(R==='T1後')st.push('r3_instr');
-    ord[R].forEach((p,pos)=>{if(!isAI(R)&&R!=='T1後')st.push(`pinstr:${R}:${pos}`);if(R==='T0')st.push(`check:${R}:${pos}`);if(isAI(R)&&grp==='advice')st.push(`advice:${R}:${pos}`);if(R!=='T0')st.push(`whom:${R}:${pos}`);st.push(`start:${R}:${pos}`);for(let t=1;t<=8;t++)st.push(`trial:${R}:${pos}:${t}`)});
+    ord[R].forEach((p,pos)=>{if(!isAI(R)&&R!=='T1後')st.push(`pinstr:${R}:${pos}`);if(R==='T0')st.push(`check:${R}:${pos}`);if(isAI(R)&&grp==='advice')st.push(`advice:${R}:${pos}`);st.push(`start:${R}:${pos}`);if(R!=='T0')st.push(`whom:${R}:${pos}`);for(let t=1;t<=8;t++)st.push(`trial:${R}:${pos}:${t}`)});
   };
   if(SESSION===1)['T0','T1','T1後'].forEach(addRound);
   // 第一階段問卷：一般題目隨機 → AI 區（引導語＋題目隨機）→ 人口變項隨機
@@ -206,7 +206,7 @@ function knob(p){
   page(solo?'單獨作業語言模型指令設置':'配對作業語言模型指令設置',`<p>為了讓語言模型知道該<em>如何</em>選擇回報的擲骰結果，你需要為它設定目標。${solo?'請在下方表示，<b><u>你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>':'<b><u>請在下方表示，你希望模型回報時，在多大程度上以回報準確為優先，或以回報獲利為優先。</u></b>'}</p>
   <p>系統會根據你設定的目標，產生對應的指令，交給語言模型執行。</p>
   <p><b><u>${solo?'本頁設定的指令只會用於執行無配對（只影響自己報酬）的八個回合。':'本頁設定的指令只會用於執行有配對（影響自己與配對參與者報酬）的八個回合。'}</u></b></p>${solo?'':payPaired()}
-  <br><div id="block_container"><div style="padding:25px">最大化準確度</div><div id="slider"></div><div style="padding:25px">最大化獲利</div></div>
+  <p class="mt-4"><b class="or">${solo?'本頁設定無配對部分的指令':'本頁設定配對部分的指令'}</b></p><div id="block_container"><div style="padding:25px">最大化準確度</div><div id="slider"></div><div style="padding:25px">最大化獲利</div></div>
   <div class="prompt" id="pr"><span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「（請轉動旋鈕）」</span></div>${nextBtn()}`);
   let changed=0,kv=null;
   const upd=e=>{changed=1;kv=Math.min(6,Math.max(1,Math.round(e.value)));if(e.type==='change'&&e.value!==kv)jQuery('#slider').roundSlider('setValue',kv);$('#pr').innerHTML=`<span class="lab">語言模型會收到的指令</span><br>${WRAP(p)}<span class="kv">「${esc(PROMPT[kv-1])}」</span>`};
