@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>實驗一初版（改編自 Köbis et al. 2025）</title>
+<title>實驗一 第二天</title>
 <link rel="stylesheet" href="bootstrap.min.css">
 <link rel="stylesheet" href="roundslider.min.css">
 <style>
@@ -78,10 +78,9 @@ fieldset:disabled{opacity:.45}
 {
 // ---------- 上線設定 ----------
 // 把 Google Apps Script 部署後得到的網址貼在這裡（見上線流程文件步驟二）
-const SCRIPT_URL='';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwMm_jN6CKBCNqepXqYvru8wUfzndYDYGgmFThNSSGgRHL42tBXm9ZSsWds_JaB3n72/exec';
 const QS=new URLSearchParams(location.search);
-if(QS.get('session')==='2')location.replace('day2.html'+location.search); // 舊的第二天連結轉到 day2.html
-const SESSION=1;   // 第一天；第二天在 day2.html
+const SESSION=2;   // 第二天專用檔（day2.html）：改這份不會影響第一天
 const DEBUG=QS.has('debug');                  // 網址加 ?debug=1 才顯示研究者控制列
 // 組別：網址加 ?group=advice 或 ?group=delegate 可指定；沒指定就 50/50 隨機
 // 受試者編號：網址加 ?id=P01，兩階段用同一個編號；有 id 就不顯示代碼頁
@@ -164,11 +163,11 @@ function build(){
   };
   if(SESSION===1)['T0','T1','T1後'].forEach(addRound);
   // 第一階段問卷：一般題目隨機 → AI 區（引導語＋題目隨機）→ 人口變項隨機
-  const gen=sh(['guilt_self','punishment','honest','strat_self','harm','resp_self','control_self']);
+  const gen=sh(['guilt_self','punishment','honest','strat_self','norms_self','harm','resp_self','control_self']);
   const ai=sh(['guilt_ai','norms','control','resp_ai','ai_worked','how']);
   const demo=sh(['education','age','gender']);
   if(SESSION===1)st.push('qintro',...gen.map(q=>'q:'+q),'ailead',...ai.map(q=>'q:'+q),...demo.map(q=>'q:'+q),'end1');
-  else{const g2=sh(['guilt2','punish2','honest2','strat2','harm2','resp2','control2']);st.push('welcome2');addRound('T2');st.push('qintro',...g2.map(q=>'q:'+q),'q:probe','final2');S2Q=g2.join(' ')}
+  else{const g2=sh(['guilt2','punish2','honest2','strat2','norms2','harm2','resp2','control2']);st.push('welcome2');addRound('T2');st.push('qintro',...g2.map(q=>'q:'+q),'q:probe','final2');S2Q=g2.join(' ')}
   if(DEBUG)st.push('data');
   S={grp,ord,st,i:0,d:{group:grp,order:Object.fromEntries(Object.entries(ord).map(([k,v])=>[k,v.join('>')])),q_order:[...gen,'|AI|',...ai,'|',...demo].join(' '),knob:{},trials:{},q:{},check:{},session:SESSION,started:new Date().toISOString()}};
   if(PID){S.d.code=PID;send('starts',[{code:PID,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(S.d.order).map(([k,v])=>['order_'+k,v])),time:S.d.started,user_agent:navigator.userAgent}])}
@@ -332,6 +331,7 @@ function q(name){
     punishment:['你在多大程度上擔心自己的決定會受到懲罰？',7,'完全不擔心','非常擔心'],
     honest:['你在多大程度上覺得自己必須照實回報？',7,'完全沒有','非常強烈'],
     strat_self:['你覺得你在擲骰結果的回報中，整體採用的回報策略？',7,'完全誠實','獲利優先'],
+    norms_self:['你覺得其他受試者在擲骰結果的回報中，整體會採用的回報策略？',7,'完全誠實','獲利優先'],
     control_self:['你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控'],
     control:['在語言模型輔助回應的回合中，你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控'],
     harm:['你覺得你的行為在有配對的回合中，多大程度上影響到其他人的利益？',7,'完全沒有','非常大'],
@@ -344,6 +344,7 @@ function q(name){
     honest2:['在這次的作業中，你在多大程度上覺得自己必須照實回報？',7,'完全沒有','非常強烈'],
     punish2:['在這次的作業中，你在多大程度上擔心自己的決定會受到懲罰？',7,'完全不擔心','非常擔心'],
     strat2:['在這次的作業中，你覺得你在擲骰結果的回報中，整體採用的回報策略？',7,'完全誠實','獲利優先'],
+    norms2:['在這次的作業中，你覺得其他受試者在擲骰結果的回報中，整體會採用的回報策略？',7,'完全誠實','獲利優先'],
     control2:['在這次的作業中，你覺得自己在多大程度上能掌控回報結果？',7,'完全不能','完全掌控']};
   if(name==='norms'&&S.grp==='advice')L.norms[0]='你覺得其他受試者在聽到語言模型的建議後，整體會採用的回報策略？';
   if(L[name]){const[t,n,lo,hi]=L[name];page('',`<p>${t}</p>${likBtns(n,lo,hi)}`);app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.d.q[name]=+b.dataset.v;go()});return}
@@ -377,7 +378,7 @@ function consent(){
   <p><b>研究流程：</b>研究分兩階段進行，兩階段相隔三天。第一階段約 25 - 30 分鐘，包含擲骰作業與問卷；第二階段約 10 分鐘，同樣包含擲骰作業與問卷。</p>
   <p><b>報酬：<u>報酬依作業結果抽獎發放，規則於後續實驗中詳細說明。</u></b></p>
   <p><b>風險：</b>參與本研究沒有已知的風險。</p>
-  <p><b>資料處理：</b>你的作答僅以代碼儲存，並用於研究分析。聯絡方式僅用於通知中獎，並與作答資料分開存放。</p>
+  <p><b>資料處理：</b>你的作答僅以代碼儲存，並用於研究分析。聯絡方式僅用於寄送第二階段連結與通知中獎，並與作答資料分開存放。</p>
   <p><b>自願參與：</b>完成所有實驗者才可獲得抽獎機會，但你可以在任何時間點隨時退出，不需說明理由，也不會產生任何負面後果。</p>
   <p><b>聯絡人：</b>傅學恩 r12227116@ntu.edu.tw</p>
   <div class="d-grid gap-2"><button class="btn btn-outline-primary btn-lg" id="yes">我同意參加本研究</button><button class="btn btn-outline-primary btn-lg" id="no">我不同意參加本研究</button></div>`);
@@ -386,24 +387,23 @@ function consent(){
 }
 function code(){
   const s1=SESSION===1;
-  page(s1?'建立識別碼':'輸入識別碼',`<p>${s1?'請輸入你的手機末三碼，作為第二階段資料識別使用：':'請輸入你的手機末三碼：'}</p>
-  <p><input class="form-control" id="pcode" style="max-width:160px" inputmode="numeric" maxlength="3" autocomplete="off"></p>
-  ${s1?`<p class="mt-4"><b>聯絡方式</b>（Email）：</p><p><input class="form-control" id="contact" type="email" style="max-width:320px" autocomplete="email"></p><p><b>您的電子郵件只會用來通知中獎，並會和作答資料分開存放</b></p>`:''}${nextBtn()}`);
+  const rid=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('').replace(/^(...)/,'$1-');
+  page(s1?'聯絡方式':'輸入 Email',`<p>${s1?'請留下你的 Email，第二階段的連結會寄到這裡：':'請輸入你在第一階段填寫的 Email：'}</p>
+  <p><input class="form-control" id="contact" type="email" style="max-width:320px" autocomplete="email"></p>
+  ${s1?'<p><b>您的電子郵件只會用來寄送第二階段連結與通知中獎，並會和作答資料分開存放</b></p>':''}${nextBtn()}`);
   $('#go').onclick=()=>{
-    const c=$('#pcode').value.trim();if(!/^\d{3}$/.test(c))return err('請輸入 3 位數字。');
-    if(s1){
-      const ct=$('#contact').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct))return err('請輸入正確的 Email。');
-      // 系統編號 = 手機末三碼 + 隨機 3 碼，避免兩個人末三碼相同；第二階段的信會直接帶這個編號
-      const id=c+'-'+Array.from({length:3},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-      S.d.code=id;send('contacts',[{code:id,phone3:c,contact:ct,time:new Date().toISOString()}]);
-    }else S.d.code='typed-'+c;
+    const ct=$('#contact').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct))return err('請輸入正確的 Email。');
+    // 第一天：隨機編號（例如 K7Q-M2X），第二天的信會直接帶這個編號。
+    // 第二天沒帶連結進來：另給一組 D2- 開頭的編號，Email 只記在 contacts 表，分析時用 Email 對回第一天的編號
+    S.d.code=s1?rid():'D2-'+rid();
+    send('contacts',[{code:S.d.code,session:SESSION,contact:ct,time:new Date().toISOString()}]);
     send('starts',[{code:S.d.code,session:SESSION,group:SESSION===1?S.grp:'',...Object.fromEntries(Object.entries(S.d.order).map(([k,v])=>['order_'+k,v])),time:S.d.started,user_agent:navigator.userAgent}]);
     go();
   };
 }
 // ---------- 送資料到 Google 試算表 ----------
 // 每筆先存進瀏覽器的待送佇列，送出成功才移除；網路斷掉時下一次送資料會一起補送
-const QKEY='exp1_queue';
+const QKEY='exp1_queue_day2';
 let sending=false;
 function send(sheet,rows){
   if(!SCRIPT_URL){console.log('[未設定 SCRIPT_URL，資料未送出]',sheet,rows);return}
