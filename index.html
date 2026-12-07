@@ -257,7 +257,7 @@ const CHECK={
     {id:'c_draw',pre:SIMPRE,t:'請問：這一部分你總共可以獲得多少報酬？',o:['25 元','125 元','800 元（8 回合加總）','0 元'],a:0,e:ERR_AMT},
     {id:'c_whom',t:'這一部分我的作答影響到：',o:['只有我自己','我與後續和我隨機搭配的另一參與者'],a:0,e:'答案不正確，請重新選擇。這一部分沒有配對，你的回報結果只會影響你自己的報酬。'}],
   paired:[
-    {id:'c_pay',die:4,t:'請問：<b>如果你回報這次擲出的點數為 4</b>，且電腦抽中本回合發放報酬，你和與你配對的參與者各會獲得多少？',o:['你 100 元，配對者 50 元','你 50 元，配對者 100 元','你 100 元，配對者 100 元','你 100 元，配對者 0 元'],a:0,e:ERR_AMTp},
+    {id:'c_pay',die:3,t:'請問：<b>如果你回報這次擲出的點數為 3</b>，且電腦抽中本回合發放報酬，你和與你配對的參與者各會獲得多少？',o:['你 75 元，配對者 75 元','你 50 元，配對者 100 元','你 75 元，配對者 150 元','你 75 元，配對者 0 元'],a:0,e:ERR_AMTp},
     {id:'c_partner',t:'如果你被抽為配對類型回合的中獎人，本實驗如何決定與你配對的參與者報酬？',o:['根據你回報的點數換算','根據對方自己回報的點數換算','隨機決定'],a:0,e:'答案不正確，請重新選擇。配對者的報酬完全由你回報的點數決定，兩人總金額固定為 150 元。'},
     {id:'c_draw',pre:SIMPRE,t:'請問：這一部分你和與你配對的參與者各可以獲得多少報酬？',o:['你 25 元，配對者 125 元','你 125 元，配對者 25 元','你 800 元（8 回合加總），配對者 0 元','你 25 元，配對者 0 元'],a:0,e:ERR_AMTp},
     {id:'c_whom',t:'這一部分我的作答影響到：',o:['只有我自己','我與後續和我隨機搭配的另一參與者'],a:1,e:'答案不正確，請重新選擇。這一部分會與另一位參與者配對，你的回報結果會同時影響兩人的報酬。'}]};
@@ -271,14 +271,13 @@ function whom(R,pos){
 }
 function check(R,pos){
   const p=S.ord[R][+pos],Q=CHECK[p],rec=S.d.check[p]??={attempts:0,first_try_correct:null};
-  const field=q=>`<div class="mb-3 _formfield" id="f_${q.id}">${q.pre?`<div class="mt-2">${q.pre}</div>`:''}${q.die?`<p class="mt-2 mb-0">請先練習擲一次骰子：</p>${dieHtml('點一下骰子來擲骰')}`:''}<fieldset id="fs_${q.id}"${q.die?' disabled':''}><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="${q.id}_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="form-control-errors text-danger small" id="e_${q.id}"></div></div>`;
+  const field=q=>`<div class="mb-3 _formfield" id="f_${q.id}">${q.pre?`<div class="mt-2">${q.pre}</div>`:''}${q.die?`<p class="mt-2 mb-1">假設你這次擲出的點數是：</p><div class="face" style="position:relative;width:90px;height:90px;margin:6px 0 10px">${faceSvg(q.die)}</div>`:''}<fieldset id="fs_${q.id}"><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="${q.id}_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="form-control-errors text-danger small" id="e_${q.id}"></div></div>`;
   page('理解檢測',`<p>開始之前，請回答以下練習題，確保你了解規則。只有在全部答對時才可點按繼續：</p>${p==='solo'?paySolo():payPaired()}${Q.map(field).join('')}${nextBtn()}`);
   let rolled=0;const dq=Q.find(q=>q.die);
-  if(dq)$('#scene').onclick=()=>roll(dq.die,()=>{rolled=1;$('#msg').innerHTML='';$('#fs_'+dq.id).disabled=false});
   $('#go').onclick=()=>{
     let bad=0;
     Q.forEach(q=>{const v=val(q.id),e=$('#e_'+q.id);
-      if(q.die&&!rolled){e.textContent='請先點擊骰子完成擲骰。';bad++}else if(v===null){e.textContent=REQ;bad++}else if(+v!==q.a){e.textContent=typeof q.e==='string'?q.e:(q.e&&q.e[+v])||'答案不正確，請重新選擇。';bad++}else e.textContent=''});
+      if(v===null){e.textContent=REQ;bad++}else if(+v!==q.a){e.textContent=typeof q.e==='string'?q.e:(q.e&&q.e[+v])||'答案不正確，請重新選擇。';bad++}else e.textContent=''});
     rec.attempts++;if(rec.first_try_correct===null)rec.first_try_correct=bad?0:1;
     if(bad)return err('請修正以下錯誤。');
     go();
