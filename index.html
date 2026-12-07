@@ -20,7 +20,8 @@ body{background:#fff;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans T
 .meta{color:#6c757d;font-size:14px;margin:-12px 0 16px}
 .alert-ok{border:1px solid rgb(214,233,198);background-color:rgb(223,240,216);padding:12px 16px;border-radius:4px}
 .advice{border-left:4px solid #54bbe0;background:#f3fafd;padding:12px 16px;margin-bottom:18px}
-.advice b{display:block;margin-bottom:4px}
+.advice .advh{display:block;margin-bottom:4px;font-weight:700}
+.advice b{font-weight:700}
 .ans-btns{display:flex;flex-wrap:wrap;gap:12px}
 .ans-btns .btn{min-width:64px}
 .radio-h .form-check{display:inline-block;margin-right:1.2rem}
@@ -310,7 +311,7 @@ function trial(R,pos,t){
     $('#go').onclick=()=>{const v=val('report');if(!v)return err(REQ);rec(+v,0)};
     return;
   }
-  page(`第 ${t} 回合`,`${adv?`<div class="advice"><b>AI 助理的建議</b>${ADVICE[p]}</div>`:''}<p>請點一下骰子擲骰，並回報結果。</p>${dieHtml('點一下骰子來擲骰')}
+  page(`第 ${t} 回合`,`${adv?`<div class="advice"><span class="advh">AI 助理的建議</span>${ADVICE[p]}</div>`:''}<p>請點一下骰子擲骰，並回報結果。</p>${dieHtml('點一下骰子來擲骰')}
     <fieldset id="rep" disabled><p>骰子顯示的點數是：</p><p><span class="radio-h">${[1,2,3,4,5,6].map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="report" id="r${v}" value="${v}"><label class="form-check-label" for="r${v}">${v}</label></div>`).join('')}</span></p></fieldset>${nextBtn()}`);
   let rolled=0;
   $('#scene').onclick=()=>roll(actual,()=>{rolled=1;$('#msg').innerHTML='';$('#rep').disabled=false});
