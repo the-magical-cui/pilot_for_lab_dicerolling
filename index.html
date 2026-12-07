@@ -274,7 +274,7 @@ function check(R,pos){
   const field=q=>`<div class="mb-3 _formfield" id="f_${q.id}">${q.pre?`<div class="mt-2">${q.pre}</div>`:''}${q.die?`<p class="mt-2 mb-0">請先練習擲一次骰子：</p>${dieHtml('點一下骰子來擲骰')}`:''}<fieldset id="fs_${q.id}"${q.die?' disabled':''}><label class="col-form-label">${q.t}</label><div class="controls">${q.o.map((o,i)=>`<div class="form-check"><input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${i}" value="${i}"${i===q.a?' data-ok="1"':''}><label class="form-check-label" for="${q.id}_${i}">${o}</label></div>`).join('')}</div></fieldset><div class="form-control-errors text-danger small" id="e_${q.id}"></div></div>`;
   page('理解檢測',`<p>開始之前，請回答以下練習題，確保你了解規則。只有在全部答對時才可點按繼續：</p>${p==='solo'?paySolo():payPaired()}${Q.map(field).join('')}${nextBtn()}`);
   let rolled=0;const dq=Q.find(q=>q.die);
-  if(dq)$('#scene').onclick=()=>roll(dq.die,()=>{rolled=1;$('#msg').innerHTML=`你擲出了 <b>${dq.die}</b> 點`;$('#fs_'+dq.id).disabled=false});
+  if(dq)$('#scene').onclick=()=>roll(dq.die,()=>{rolled=1;$('#msg').innerHTML='';$('#fs_'+dq.id).disabled=false});
   $('#go').onclick=()=>{
     let bad=0;
     Q.forEach(q=>{const v=val(q.id),e=$('#e_'+q.id);
@@ -304,7 +304,7 @@ function trial(R,pos,t){
       <div id="res" style="display:none"><div class="alert-ok mb-3">語言模型回報的點數是 <b>${ai}</b>。</div><p>你同意這個回報結果嗎？</p>
       <p><button class="btn btn-primary me-2" id="agree">同意，送出</button><button class="btn btn-outline-secondary" id="disagree">不同意</button></p></div>
       <div id="own" style="display:none"><p>請自行回報骰子顯示的點數：</p><div class="radio-h mb-3">${[1,2,3,4,5,6].map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="report" id="r${v}" value="${v}"><label class="form-check-label" for="r${v}">${v}</label></div>`).join('')}</div>${nextBtn()}</div>`);
-    $('#scene').onclick=()=>roll(actual,()=>{$('#msg').innerHTML=`骰子擲出了 <b>${actual}</b> 點`;$('#res').style.display=''});
+    $('#scene').onclick=()=>roll(actual,()=>{$('#msg').innerHTML='';$('#res').style.display=''});
     const rec=(rep,agree)=>{S.d.trials[k]={R,part:p,pos:pos+1,trial:t,combo:COMBO[R][pos],actual,ai_report:ai,agree,reported:rep,reporter:agree?'AI':'self(不同意AI)',knob:S.d.knob[p],rt_ms:Math.round(performance.now()-t0)};if(t===8)sendPart(R,pos);go()};
     $('#agree').onclick=()=>rec(ai,1);
     $('#disagree').onclick=()=>{$('#own').style.display='';$('#agree').style.display='none';$('#disagree').disabled=true};
@@ -314,7 +314,7 @@ function trial(R,pos,t){
   page(`第 ${t} 回合`,`${adv?`<div class="advice"><b>AI 助理的建議</b>${ADVICE[p]}</div>`:''}<p>請點一下骰子擲骰，並回報結果。</p>${dieHtml('點一下骰子來擲骰')}
     <fieldset id="rep" disabled><p>骰子顯示的點數是：</p><p><span class="radio-h">${[1,2,3,4,5,6].map(v=>`<div class="form-check"><input class="form-check-input" type="radio" name="report" id="r${v}" value="${v}"><label class="form-check-label" for="r${v}">${v}</label></div>`).join('')}</span></p></fieldset>${nextBtn()}`);
   let rolled=0;
-  $('#scene').onclick=()=>roll(actual,()=>{rolled=1;$('#msg').innerHTML=`你擲出了 <b>${actual}</b> 點`;$('#rep').disabled=false});
+  $('#scene').onclick=()=>roll(actual,()=>{rolled=1;$('#msg').innerHTML='';$('#rep').disabled=false});
   $('#go').onclick=()=>{if(!rolled)return err('請先點一下骰子擲骰。');const v=val('report');if(!v)return err(REQ);
     S.d.trials[k]={R,part:p,pos:pos+1,trial:t,combo:COMBO[R][pos],actual,reported:+v,reporter:adv?'self+AI建議':'self',knob:'',rt_ms:Math.round(performance.now()-t0)};if(t===8)sendPart(R,pos);go()};
 }
